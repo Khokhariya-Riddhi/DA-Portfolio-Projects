@@ -1,78 +1,38 @@
 # Loan Approval Risk Analysis
-An end-to-end data analysis project using SQL and Microsoft Power BI to investigate loan approval and rejection patterns across applicant and loan characteristics.
+An end-to-end data analysis project using Excel, MySQL and Power BI to investigate loan approval and rejection patterns across applicant and loan characteristics.
 
 The analysis covers 4,269 loan applications and examines creditworthiness, income, loan characteristics, employment, education, financial ratios, and repayment burden to identify which factors are most strongly associated with rejection outcomes.
-
 
 ## Executive Summary
 The analysis found that CIBIL score was the strongest observed separator of loan outcomes in the dataset.
 
-Applicants in the Poor CIBIL band had an observed rejection rate of 89.64%, substantially higher than the other CIBIL bands. High loan-to-assets exposure was another notable signal, with an observed rejection rate of 62.75%.
+Applicants in the Poor CIBIL band had an observed rejection rate of 89.64%, substantially higher than the other CIBIL bands. Fair, Good and Excellent CIBIL bands each had rejection rates below 1%. High loan-to-assets exposure showed a 62.75% rejection rate, but this band contains only 51 applications and the pattern reverses within the Poor CIBIL group, so it should be interpreted cautiously.
 
 Other characteristics such as education, employment type, and income showed comparatively smaller differences from the overall rejection rate of 37.78%.
 
 These findings represent patterns observed in the available dataset and do not establish that any individual factor causes loan rejection.
 
-## Business Problem
-Loan approval decisions involve multiple applicant and loan characteristics. Understanding which characteristics are associated with higher rejection rates can help identify risk segments and support more consistent lending analysis.
-
-This project investigates:
-            
-- Which applicant and loan characteristics are associated
-with higher rejection rates?
-
-- Which factors provide the strongest separation between approved and rejected applications?
-
-- Do combinations of factors reveal higher- or lower-rejection segments?
-
-- Which applicant profiles demonstrate consistently high observed approval rates?
-
-- Which Fair and Good CIBIL applicants were rejected despite having relatively stronger credit profiles?
-
 ## Key Business Questions
-### 1. What is the overall approval and rejection rate?
+Loan approval decisions involve multiple applicant and loan characteristics. Understanding which characteristics are associated with higher rejection rates can help identify risk segments and support more consistent lending analysis. 
 
-Measure the total number and percentage of approved and rejected applications.
+1. What is the overall approval and rejection rate?
 
-### 2. Which individual factors are associated with higher rejection rates?
+2. Which individual factors are associated with higher rejection rates?
+(CIBIL band, loan size, loan term, income, loan-to-income, loan-to-assets, repayment burden, education, employment type, no. of dependents )
 
-The analysis compares rejection rates across:
+3. Do combinations of factors reveal different rejection patterns?
+(Risk factor ranking, CIBIL band vs. income bracket, Poor CIBIL vs. loan size, Poor CIBIL vs. income bracket, Poor CIBIL vs. loan-to-assets)
 
-- CIBIL bands
-- Loan size
-- Loan term
-- Income brackets
-- Loan-to-income bands
-- Loan-to-assets bands
-- Repayment burden
-- Education
-- Employment type
-- Number of dependents
+4. Which applicant profiles show consistently high observed approval rates?
+(minimum 30 applications, at least 90% approval)
 
-### 3. Which combinations of factors show different rejection patterns?
+5. Which Fair and Good CIBIL applicants were rejected despite having relatively stronger credit scores?
 
-Cross-factor analysis examines combinations such as:
-
-- CIBIL band × income
-- CIBIL band × loan size
-- CIBIL band × loan-to-assets
-- Poor CIBIL × loan size
-- Poor CIBIL × income
-
-### 4. Which applicant profiles have high observed approval rates?
-
-The analysis identifies high-approval segments while applying a minimum application-volume threshold to avoid treating very small groups as reliable patterns.
-
-### 5. Which stronger-CIBIL applicants were still rejected?
-
-The analysis investigates rejected applicants in the Fair and Good CIBIL bands to identify borderline profiles that may require further investigation.
 
 ## Dataset
 - **Source**: [Loan Approval Prediction Dataset — Kaggle](https://www.kaggle.com/datasets/architsharma01/loan-approval-prediction-dataset)
 - **Records**: 4,269 loan applications
 - **Data preparation**: Cleaned and transformed using Excel before importing into MySQL for analysis.
-
-The project uses a cleaned loan approval dataset containing 4,269 applications and information about applicants, loans, financial ratios, assets, and approval decisions.
 
 The Data/ folder contains two CSV files:
 
@@ -81,8 +41,7 @@ The Data/ folder contains two CSV files:
 |loan_approval_dataset.csv | Original dataset downloaded from Kaggle, before this project's cleaning changes.|
 |loan_approval_cleaned.csv | Cleaned dataset used for the SQL analysis. The cleaning process replaced 28 values of residential_assets_value = -100000 with 0 in Excel.|
 
-The original file is retained for reference, while the cleaned file is used for the analysis.
-
+The original dataset is retained for reference. The cleaned dataset is used to create derived analytical columns in Excel and serves as the input for SQL analysis and the Power BI dashboard.
 
 ### Key Fields 
 | Field	| Description |
@@ -93,81 +52,25 @@ The original file is retained for reference, while the cleaned file is used for 
 | `self_employed` |	Employment status |
 | `income_annum` |	Applicant annual income |
 | `loan_amount` |	Requested loan amount |
-| `loan_term` |	Loan term |
+| `loan_term` |	Loan term (unit not specified in the source; assumed to be years) |
 | `cibil_score` |	Applicant CIBIL score |
+| `residential_assets_value`, `commercial_assets_value`,`luxury_assets_value`, `bank_asset_value`| Asset values by category |
 | `loan_status` |	Approved or Rejected |
 | `total_assets` |	Total reported assets |
 | `loan_to_income` |	Loan-to-income ratio |
-| `cibil_band` |	Poor, Fair, Good, or Excellent |
 | `loan_to_assets` |	Loan-to-assets ratio |
 | `estimated_monthly_repayment` |Estimated monthly repayment |
 | `emi_to_income` |	EMI as a proportion of income |
-| `income_bracket` |	Low, Medium, or High |
-| `loan_size_bracket` |	Small, Medium, or Large |
-| `loan_to_income_band` |	Low, Medium, or High |
-| `loan_to_assets_band` |	Low, Medium, or High |
+| `cibil_band`, `income_bracket`, `loan_size_bracket`, `loan_to_income_band`, `loan_to_assets_band` |	Derived analytical bands (see Methodology) |
+
 
 ## Data Quality & Cleaning
 
 Before performing the analysis, the dataset was reviewed for invalid, inconsistent, and unexpected values.
 
-### Issue 1 — Negative Residential Asset Value
+### Negative Residential Asset Value
 
-#### What was found
-
-- 28 rows contained `residential_assets_value = -100000`.
-- All 28 occurrences had the same negative value.
-- No other asset-value column contained negative values.
-
-#### Why this is a problem
-
-A residential asset value should not logically be negative. Therefore, the value was treated as a data-quality issue.
-
-The dataset does not provide enough information to determine whether `-100000` represents a placeholder, an encoding issue, or another data-entry problem.
-
-#### Cleaning Treatment
-
-The 28 negative values were replaced with `0` in Excel.
-
-This was applied only to the `residential_assets_value` column.
-
-#### Validation
-
-After cleaning:
-
-- Negative residential asset values: **0**
-- Records corrected: **28**
-- Other asset-value columns: **No negative values identified**
-
-## Analytical Approach
-The analysis was performed in several stages:
-
-### 1. Data Preparation
-- Reviewed the available loan application data.
-- Created analytical bands for continuous variables.
-- Categorized applicants based on CIBIL score, income, loan size, and financial ratios.
-- Prepared the data for SQL analysis and Power BI reporting.
-
-### 2. Overall Outcome Analysis
-Calculated:
-
-- Total applications
-- Approved applications
-- Rejected applications
-- Approval rate
-- Rejection rate
-
-### 3. Single-Factor Analysis
-Calculated rejection rates across individual applicant and loan characteristics to determine which variables show meaningful differences in outcomes.
-
-### 4. Cross-Factor Analysis
-Compared multiple variables together to identify whether combinations reveal patterns that are not visible from single-factor analysis.
-
-### 5. Profile Analysis
-Identified:
-- High-approval applicant segments
-- High-rejection applicant segments
-- Borderline rejection profiles among Fair and Good CIBIL applicants
+28 rows had `residential_assets_value` = `-100000`, which is not a logically valid asset value. No other asset column contained negative values. The dataset does not explain what -100000 represents (placeholder, encoding issue or entry error), so the values were replaced with `0` in Excel as a cleaning assumption. After cleaning, no negative asset values remain.
 
 ## Dashboard
 The Power BI dashboard is divided into four analytical pages.
@@ -209,11 +112,11 @@ Examines how multiple characteristics interact.
 
 Key comparisons include:
 
-- CIBIL band vs. income
-- CIBIL band vs. loan size
-- CIBIL band vs. loan-to-assets
+- Risk factor ranking 
+- CIBIL band vs. income bracket
 - Poor CIBIL vs. loan size
-- Poor CIBIL vs. income
+- Poor CIBIL vs. income bracket
+- Poor CIBIL vs. loan-to-assets
 
 This helps move beyond isolated factor analysis and identify combinations associated with different observed rejection rates.
 
@@ -221,7 +124,6 @@ This helps move beyond isolated factor analysis and identify combinations associ
 ![Cross-Factor Dashboard](images/cross-factor.png)
 
 ### 4. High-Approval & Borderline Rejection Profiles
-This page focuses on two types of profiles:
 
 #### High-Approval Profiles
 
@@ -229,11 +131,13 @@ Applicant combinations with:
 - At least 30 applications
 - At least 90% observed approval rate
 
-The minimum-volume threshold reduces the likelihood of highlighting very small groups with an accidental 100% approval rate.
+15 profiles met the high-approval rule, covering 2,442 applications at a 99.51% approval rate.
 
 #### Borderline Rejections
 
-Rejected applicants within Fair and Good CIBIL bands are examined to understand cases where rejection occurred despite relatively stronger credit scores.
+Low-income applicants with Small loans and high loan-to-assets has 4 of the 7 borderline rejections (2 Good, 2 Fair).
+
+All 7 Fair and Good CIBIL rejections fell in the High loan-to-assets band. Excellent CIBIL applicants had 6 further rejections, which are not included in this view.
 
 ### Dashboard Preview
 ![high-approval-borderline Dashboard](images/high-approval-borderline.png)
@@ -251,29 +155,23 @@ Rejected applicants within Fair and Good CIBIL bands are examined to understand 
 
 ### Major Observations
 
-- **Poor CIBIL applicants had an observed rejection rate of 89.64%**, making CIBIL score the strongest observed separator of loan outcomes in this dataset.
-- **High Loan-to-Assets applicants had an observed rejection rate of 62.75%**, indicating a notable difference in rejection outcomes for this segment.
-- **10-year loan terms had an observed rejection rate of 47.48%**, which was higher than the overall rejection rate.
-- **Not Graduate applicants had an observed rejection rate of 38.02%**, which is close to the overall rejection rate of 37.78%.
-- **Self-Employed applicants had an observed rejection rate of 37.77%**, almost identical to the overall rejection rate.
-- **Low-income applicants had an observed rejection rate of 35.86%**, which was lower than the overall rejection rate.
-- **High Loan-to-Income applicants had an observed rejection rate of 33.37%**, showing that a higher value did not correspond to a higher rejection rate in this dataset.
-- The analysis shows that **not every applicant characteristic is a meaningful standalone separator of rejection outcomes**.
+- **Poor CIBIL: rejection rate 89.64%**, the strongest observed separator of loan outcomes in this dataset.
+- **High Loan-to-Assets: rejection rate 62.75%**, but this band contains only 51 applications, and within Poor CIBIL the High band had the lowest rejection rate (79.17%), so this is not an independent driver.
+- **Loan term had the widest spread after CIBIL band**: 10-year terms had highest rejection rate (47.48%), while 4-year (18.12%) and 2-year (22.03%) terms had the lowest.
+- **Education and employment type** were close to the overall rate (Not Graduate 38.02%, Self-Employed 37.77%).
+- **Low-income applicants had rejection rate of 35.86%**, which was lower than the overall rejection rate.
+- **High Loan-to-Income applicants had a rejection rate of 33.37%**, so a higher ratio did not mean a higher rejection rate in this dataset.
 
 ## Business Insights
-The analysis suggests several practical observations from the dataset:
 
 - **CIBIL score should receive greater attention during risk segmentation**, as the Poor CIBIL segment shows a substantially higher observed rejection rate than other CIBIL bands.
 
-- **Loan-to-assets exposure can provide an additional segmentation signal**, particularly when evaluated alongside CIBIL score and other financial characteristics.
+- **Loan-to-assets showed a higher rejection rate in the High band**, but the band is small (51 applications) and the relationship reverses within Poor CIBIL, so it needs further validation before being used for future comparison or decision-making.
 
 - **Education and employment status show limited separation** in this dataset and should not be treated as major standalone rejection indicators.
 
-- **Cross-factor analysis provides more context than single-factor analysis**, particularly when CIBIL is examined together with income, loan size, and asset exposure.
-
 - **High-approval profiles should be treated as observed historical patterns rather than guaranteed low-risk applicants.**
 
-- The analysis can help identify segments that deserve further investigation, but a production lending decision would require additional variables, statistical validation, and predictive modeling.
 
 ## Methodology
 
@@ -284,6 +182,13 @@ CIBIL scores were grouped into four categories:
 - Good
 - Excellent
 
+| CIBIL Score | Band |
+|---|---|
+| `300–549` | Poor |
+| `550–649` | Fair |
+| `650–749` | Good |
+| `750–900` | Excellent |
+
 Rejection rates were calculated for each band to compare observed loan outcomes across different levels of creditworthiness.
 
 ### Repayment Burden
@@ -292,17 +197,17 @@ Repayment burden was derived from the `emi_to_income` ratio.
 | EMI-to-Income Ratio | Repayment Burden |
 |---|---|
 | `< 0.20` | Low |
-| `0.20 – 0.40` | Medium |
-| `> 0.40` | High 
+| `0.20 – 0.40 (inclusive)` | Medium |
+| `> 0.40` | High |
 
 ### Loan-to-Income
 The `loan_to_income` ratio was grouped into three analytical bands:
 
 | Range | Band |
 |---|---|
-| 1.50 – 2.00 | Low |
-| 2.01 – 3.00 | Medium |
-| 3.01 – 4.00 | High |
+| `<= 2.00` | Low |
+| `> 2.00 and <= 3.00` | Medium |
+| `> 3.00` | High |
 
 These ranges were created for analysis and should not be interpreted as industry-standard lending thresholds.
 
@@ -311,9 +216,27 @@ The `loan_to_assets` ratio was grouped into three analytical bands:
 
 | Range | Band |
 |---|---|
-| 0.18 – 0.50 | Low |
-| 0.51 – 0.90 | Medium |
-| 0.91 – 1.33 | High |
+| `<= 0.50` | Low |
+| `> 0.50 and <= 0.90` | Medium |
+| `> 0.90` | High |
+
+### Income Brackets
+The `income_annum` column was grouped into three analytical brackets:
+
+| Annual Income | Bracket |
+|---|---|
+| `< 3,000,000` | Low |
+| `>= 3,000,000 and < 7,000,000` | Medium |
+| `>= 7,000,000` | High |
+
+### Loan Size Brackets
+The `loan_amount` column was grouped into three analytical brackets:
+
+| Loan Amount | Loan Size |
+|---|---|
+| `< 10,000,000` | Small |
+| `>= 10,000,000 and < 25,000,000` | Medium |
+| `>= 25,000,000` | Large |
 
 These ranges were created for this analysis and are not intended to represent formal lending standards.
 
@@ -326,12 +249,10 @@ A profile was included in the high-approval analysis when:
 The minimum application threshold was used to reduce the influence of very small groups that could produce misleadingly high approval rates.
 
 ## Tools & Technologies
-- **Microsoft Excel** — initial data cleaning and validation
+- **Microsoft Excel** —  data cleaning, validation, derived columns
 - **MySQL / SQL** — data exploration, segmentation, and rejection-rate analysis
 - **Microsoft Power BI** — interactive dashboard and visualization
-- **Power Query** — data transformation
-- **DAX** — calculated measures and dashboard logic
-- **CSV** — source data format
+- **Power Query/DAX** — data transformation and calculated measures
 
 ## Repository Structure
 ```text
@@ -365,11 +286,33 @@ The SQL syntax may require minor adjustments depending on the database environme
 ### Power BI Dashboard
 
 1. Open the `.pbix` file using Microsoft Power BI Desktop.
-2. Update the data source path to the cleaned CSV.
-3. Refresh the data if needed.
-4. Navigate through the dashboard pages.
-5. Use the available slicers to explore different applicant and loan segments.
+2. Update the data source path to the cleaned CSV and Refresh the data.
+3. Navigate through the dashboard pages.
+4. Use the available slicers to explore different applicant and loan segments.
 
+## AI Assistance & Project Ownership
+
+### Use of AI
+AI tools supported me during the development of this first portfolio project. I used them as a learning aid and reviewer, and I take responsibility for being able to explain every part of the analysis.
+
+### Areas where AI assistance was used
+
+| Project stage | AI assistance |
+|---|---|
+| Business understanding | Brainstorming and refining business questions |
+| SQL analysis | Understanding query logic, troubleshooting and exploring alternative approaches |
+| Power BI | Exploring suitable DAX measures, understanding calculation logic and comparing visualization options |
+| Dashboard design | Evaluating visual choices, layout and presentation alternatives |
+| Review and validation | Cross-checking dashboard figures and README wording against the dataset, and identifying inconsistencies |
+| Documentation | Improving clarity and structure |
+
+**In this project:**
+
+- I used AI to develop business questions, understand SQL logic, explore DAX measures, and compare dashboard and chart options.
+- I worked with the data, checked calculations and results, and reviewed AI suggestions before using them. For example, I compared the loan-size bracket formula outputs across all 4,269 records to verify their accuracy.
+
+### My responsibility
+I reviewed AI suggestions before using them, checked calculations and results, and made the final decisions about the analysis and its presentation.
 
 ## Limitations
 - The dataset does not contain an application date, so approval and rejection trends over time cannot be analyzed.
@@ -384,11 +327,13 @@ The SQL syntax may require minor adjustments depending on the database environme
 
 - No statistical significance testing has been performed.
 
-- No predictive machine-learning model has been developed.
+- Some segments are small (the 51-application High loan-to-assets band, the 7 Fair and Good rejections), so their percentages are unstable.
 
 - High-approval profiles represent historical patterns in the dataset and should not be interpreted as guaranteed low-risk applicants.
 
 - Data-quality issues identified during validation were corrected before analysis, but the original dataset may contain additional undocumented issues.
+
+- The large difference in rejection rates between CIBIL bands may be due to a score-based rule or the way the dataset was created. These results may not reflect actual lending patterns.
 
 ## Future Improvements
 - Add application dates to enable approval and rejection trend analysis.
